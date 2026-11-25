@@ -1,6 +1,7 @@
 <!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel Executivo — Pesos, Aditivos & ADM</title>
+<title>Steel Structure — Controle de Pesos e Medição</title>
+<!-- V110 — Carteira de TAGs a montar + nova identidade visual — 2026-11-25 -->
 <!-- V80 CORPORATIVO — curva semanal c/ aditivo aprovado, excedente explícito — 2026-10-13 -->
 <!-- V93 — cards do financeiro filtrados por mês/Todos + excedentes em kg no Avanço Físico + barras da curva explicadas — 2026-10-14 -->
 <!-- V94 — Excel do financeiro com aba PREVISAO (mesmo formato do ULTIMO_AVANCO) — 2026-11-09 -->
@@ -9,7 +10,7 @@
 <!-- V69 PRO ADM — EDIÇÃO/DESFAZER + PRÓXIMO MÊS + EXECUTADO/EXCEDENTE — 2026-09-24 -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script>/* V80: função ausente usada pela tabela mensal da curva */function normalizePpu(v){return String(v==null?'':v).trim().toUpperCase().replace(/^B[_\-\s]*/,'')}</script>
 <style>
 :root{--bg:#0d0f11;--p:#171a1d;--p2:#1e2226;--line:#3a4045;--txt:#f4f4f2;--mut:#a2a6a8;--teal:#b65b2a;--blue:#d06c32;--green:#6da27c;--gold:#c88743;--red:#c95555}
@@ -2332,6 +2333,7 @@ header{isolation:isolate!important}header:before{content:""!important;position:a
 <nav class="exec-nav">
     <button class="exec-nav-btn active" type="button" data-go="peso"><span class="exec-nav-icon">◫</span><span class="exec-nav-label">Avanço físico</span></button>
     <button class="exec-nav-btn" type="button" data-go="tags"><span class="exec-nav-icon">⌘</span><span class="exec-nav-label">Detalhamento por TAGs</span></button>
+    <button class="exec-nav-btn" type="button" data-go="carteira"><span class="exec-nav-icon">☰</span><span class="exec-nav-label">Carteira de TAGs</span></button>
     <button class="exec-nav-btn" type="button" data-go="excedentes"><span class="exec-nav-icon">▲</span><span class="exec-nav-label">Excedentes</span></button>
     <button class="exec-nav-btn" type="button" data-go="pesoppu"><span class="exec-nav-icon">▦</span><span class="exec-nav-label">Peso por PPU</span></button>
     <button class="exec-nav-btn" type="button" data-go="cq"><span class="exec-nav-icon">▤</span><span class="exec-nav-label">Relatórios CQ</span></button>
@@ -2507,6 +2509,61 @@ header{isolation:isolate!important}header:before{content:""!important;position:a
 <div class="grid2 exec-single-chart"><div class="card"><div class="tableTitle" style="padding:0 0 12px;border:0">EXECUTADO POR TAG</div><div class="chart"><canvas id="tagChart"></canvas></div></div></div>
 </section>
 
+
+<section id="carteira" class="hidden">
+  <div class="v110-top">
+    <div>
+      <div class="v110-kicker">PLANEJAMENTO DE MONTAGEM</div>
+      <h1>Carteira de TAGs a montar</h1>
+      <p>Lista do que ainda falta montar. Cada <b>previsão</b> (programado) ou <b>medição</b> (realizado) lançada no ADM com uma TAG desta lista, nos itens de montagem <b>3.9.3</b> e <b>4.3.6.2</b>, desconta o saldo da TAG automaticamente.</p>
+    </div>
+    <div class="v110-base" id="v110Base">Base da carteira<b>25/11/2026</b><span>lançamentos a partir desta data</span></div>
+  </div>
+
+  <div class="v110-kpis" id="v110Kpis"></div>
+  <div class="v110-bar-card">
+    <div class="v110-bar" id="v110Bar"></div>
+    <div class="v110-legend"><span><i class="real"></i>Realizado</span><span><i class="prog"></i>Programado</span><span><i class="disp"></i>Disponível para programar</span></div>
+  </div>
+
+  <div class="v110-card">
+    <div class="v110-card-head">
+      <div><h3>TAGs da carteira</h3><p>Escolha a TAG antes de programar. O botão <b>Programar</b> abre o ADM com a TAG e o saldo já preenchidos.</p></div>
+      <div class="v110-tools">
+        <input id="v110Search" class="v110-in" type="search" placeholder="Buscar TAG…">
+        <select id="v110Status" class="v110-in">
+          <option value="">Todas as situações</option>
+          <option value="livre">A programar</option>
+          <option value="prog">Programada</option>
+          <option value="mont">Em montagem</option>
+          <option value="ok">Montada</option>
+          <option value="over">Acima da carteira</option>
+        </select>
+        <select id="v110Sort" class="v110-in">
+          <option value="lista">Ordem da lista</option>
+          <option value="saldo">Maior saldo</option>
+          <option value="az">TAG A–Z</option>
+        </select>
+      </div>
+    </div>
+    <div class="v110-table-wrap">
+      <table class="v110-table">
+        <thead><tr><th>TAG</th><th class="r">Carteira (kg)</th><th class="r">Realizado</th><th class="r">Programado</th><th class="r">Disponível</th><th class="v110-col-bar">Consumo</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="v110Body"></tbody>
+        <tfoot id="v110Foot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="v110-card" id="v110OutCard" hidden>
+    <div class="v110-card-head"><div><h3>Lançamentos de montagem fora da carteira</h3><p>Previsões e medições de 3.9.3 / 4.3.6.2 feitas a partir da base com TAG que não está na lista. Entram no saldo <b>sem TAG</b>.</p></div></div>
+    <div class="v110-table-wrap"><table class="v110-table"><thead><tr><th>TAG lançada</th><th class="r">Realizado</th><th class="r">Programado</th></tr></thead><tbody id="v110OutBody"></tbody></table></div>
+  </div>
+
+  <div class="v110-foot-note">
+    <b>Regras:</b> só contam lançamentos criados a partir de 25/11/2026 nos itens 3.9.3 e 4.3.6.2. Fabricação (4.3.6.1), desmontagem e reparos não consomem a carteira, para o mesmo peso não ser descontado duas vezes. <b>Programado</b> é o saldo de previsões que ainda não virou medição no mesmo mês, item e TAG. <b>Sem TAG</b> é o saldo de montagem do contrato (meta com aditivo − montado) que a carteira não cobre.
+  </div>
+</section>
 
 <section id="excedentes" class="hidden">
   <div class="top ex2-top">
@@ -9445,6 +9502,418 @@ main .top::before{font-size:11px!important}
   };
 })();
 
+</script>
+
+<style id="v110CarteiraStyle">
+/* ===================== v110 · Carteira de TAGs ===================== */
+#carteira{--cr-real:#1F6F54;--cr-prog:#D9822B;--cr-disp:#CBD3DB;--cr-ink:#111827;--cr-mut:#5B6675;--cr-line:#E3E7EC}
+#carteira .v110-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:4px 0 18px}
+#carteira .v110-kicker{font:600 11px/1 var(--id-mono,'IBM Plex Mono',monospace);letter-spacing:.14em;color:var(--id-accent,#C2410C);margin-bottom:8px}
+#carteira h1{font-size:26px;font-weight:600;letter-spacing:-.01em;color:var(--cr-ink);margin:0 0 6px}
+#carteira .v110-top p{max-width:760px;color:var(--cr-mut);font-size:13.5px;line-height:1.55;margin:0}
+#carteira .v110-base{flex:none;background:#fff;border:1px solid var(--cr-line);border-radius:10px;padding:10px 16px;font-size:11px;color:var(--cr-mut);text-align:right;line-height:1.35}
+#carteira .v110-base b{display:block;font:600 18px/1.3 var(--id-mono,'IBM Plex Mono',monospace);color:var(--cr-ink)}
+#carteira .v110-base span{font-size:10.5px}
+.v110-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.v110-kpi{background:#fff;border:1px solid var(--cr-line,#E3E7EC);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.v110-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#111827}
+.v110-kpi.real:before{background:var(--cr-real)}.v110-kpi.prog:before{background:var(--cr-prog)}.v110-kpi.disp:before{background:#8A97A6}.v110-kpi.sem:before{background:#6B7280;background:repeating-linear-gradient(180deg,#6B7280 0 4px,transparent 4px 7px)}.v110-kpi.sem.neg:before{background:#B42318}
+.v110-kpi small{display:block;font:600 10.5px/1.2 var(--id-mono,'IBM Plex Mono',monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--cr-mut,#5B6675)}
+.v110-kpi b{display:block;font-size:24px;font-weight:600;color:var(--cr-ink,#111827);margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.v110-kpi b i{font-style:normal;font-size:12px;font-weight:500;color:var(--cr-mut,#5B6675)}
+.v110-kpi span{font-size:11.5px;color:var(--cr-mut,#5B6675)}
+.v110-kpi.sem.neg b{color:#B42318}
+.v110-bar-card{background:#fff;border:1px solid var(--cr-line);border-radius:10px;padding:14px 16px 12px;margin-bottom:16px}
+.v110-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#EEF1F4}
+.v110-bar.sm{height:6px;margin:8px 0 6px}
+.v110-bar span,.v110-mini span{display:block;height:100%}
+.v110-bar .real,.v110-mini .real{background:var(--cr-real,#1F6F54)}
+.v110-bar .prog,.v110-mini .prog{background:var(--cr-prog,#D9822B)}
+.v110-bar .disp{background:var(--cr-disp,#CBD3DB)}
+.v110-legend{display:flex;gap:18px;margin-top:10px;font-size:11.5px;color:var(--cr-mut)}
+.v110-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.v110-legend .real{background:var(--cr-real)}.v110-legend .prog{background:var(--cr-prog)}.v110-legend .disp{background:var(--cr-disp)}
+.v110-card{background:#fff;border:1px solid var(--cr-line);border-radius:10px;margin-bottom:16px;overflow:hidden}
+.v110-card-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:16px 18px 14px;border-bottom:1px solid var(--cr-line);flex-wrap:wrap}
+.v110-card-head h3{margin:0 0 4px;font-size:16px;font-weight:600;color:var(--cr-ink)}
+.v110-card-head p{margin:0;font-size:12.5px;color:var(--cr-mut)}
+.v110-tools{display:flex;gap:8px;flex-wrap:wrap}
+.v110-in{height:34px;border:1px solid #D4DAE1;border-radius:7px;background:#fff;color:#111827;font:inherit;font-size:13px;padding:0 10px;min-width:150px}
+.v110-in:focus{outline:2px solid color-mix(in srgb,var(--id-accent,#C2410C) 35%,transparent);border-color:var(--id-accent,#C2410C)}
+.v110-table-wrap{overflow-x:auto}
+.v110-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.v110-table th{background:#F7F8FA!important;color:#5B6675!important;font:600 10.5px/1.2 var(--id-mono,'IBM Plex Mono',monospace)!important;letter-spacing:.08em;text-transform:uppercase;padding:10px 14px!important;text-align:left;border-bottom:1px solid var(--cr-line)!important;white-space:nowrap}
+.v110-table td{padding:9px 14px!important;border-bottom:1px solid #EEF1F4!important;color:#1F2937!important;background:transparent!important;vertical-align:middle}
+.v110-table .r{text-align:right!important;white-space:nowrap}
+.v110-table td.strong{font-weight:600;color:#111827!important}
+.v110-table td.tag b{font-weight:600;color:#111827;letter-spacing:.01em}
+.v110-table tbody tr:hover td{background:#FAFBFC!important}
+.v110-table tr.done td{color:#8A94A3!important}.v110-table tr.done td.tag b{color:#6B7280;text-decoration:line-through;text-decoration-color:#C3CAD3}
+.v110-table .z{color:#C3CAD3}
+.v110-col-bar{width:150px}
+.v110-mini{display:flex;height:6px;border-radius:3px;background:#EEF1F4;overflow:hidden;min-width:110px}
+.v110-st{display:inline-block;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.v110-st.livre{background:#F1F3F5;color:#475467;border-color:#E3E7EC}
+.v110-st.prog{background:#FDF3E7;color:#A15C12;border-color:#F6DDBD}
+.v110-st.mont{background:#E8F3EE;color:#1F6F54;border-color:#C9E3D6}
+.v110-st.ok{background:#1F6F54;color:#fff}
+.v110-st.over{background:#FEECEB;color:#B42318;border-color:#F8CFCB}
+.v110-table td.act{text-align:right!important;width:1%}
+.v110-btn{height:30px;padding:0 12px;border-radius:7px;border:1px solid #111827;background:#111827;color:#fff;font:600 12px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.v110-btn:hover{background:var(--id-accent,#C2410C);border-color:var(--id-accent,#C2410C)}
+.v110-btn.ghost{background:#fff;color:#111827;border-color:#D4DAE1}
+.v110-btn.ghost:hover{border-color:#111827;background:#fff;color:#111827}
+.v110-table tfoot td{background:#F7F8FA!important;font-weight:600;color:#111827!important;border-bottom:1px solid var(--cr-line)!important}
+.v110-table tfoot tr.sem td{background:repeating-linear-gradient(135deg,#F7F8FA 0 8px,#F1F3F6 8px 16px)!important;font-weight:500}
+.v110-table tfoot tr.sem td b{display:block;font:600 12px/1.3 var(--id-mono,'IBM Plex Mono',monospace);letter-spacing:.06em}
+.v110-table tfoot tr.sem td small{display:block;max-width:420px;font-size:11.5px;color:#5B6675;font-weight:400;margin-top:3px;line-height:1.4}
+.v110-table tfoot tr.sem td.r{font-weight:600;font-size:14px}
+.v110-table tfoot .sem-note{color:#5B6675!important;font-size:12px;font-weight:400}
+.v110-empty{text-align:center;color:#8A94A3!important;padding:22px!important}
+.v110-foot-note{font-size:12px;line-height:1.55;color:#5B6675;background:#fff;border:1px dashed #D4DAE1;border-radius:10px;padding:12px 16px}
+.v110-mini-card{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#fff;border:1px solid #E3E7EC;border-left:3px solid var(--id-accent,#C2410C);border-radius:10px;padding:14px 18px;margin-bottom:16px}
+.v110-mini-l{flex:1;min-width:0}
+.v110-mini-card small{font:600 10.5px/1 var(--id-mono,'IBM Plex Mono',monospace);letter-spacing:.1em;color:#5B6675}
+.v110-mini-card b{display:block;font-size:17px;font-weight:600;color:#111827;margin-top:6px;font-variant-numeric:tabular-nums}
+.v110-mini-card b em{font-style:normal;font-weight:400;color:#5B6675;font-size:13px}
+.v110-mini-card .v110-bar{max-width:640px}
+.v110-mini-sub{font-size:12px;color:#5B6675}
+.v110-hint{display:block;margin-top:5px;font-size:11.5px!important;font-weight:400!important;line-height:1.35;color:#5B6675;min-height:0;letter-spacing:0!important;text-transform:none!important}
+.v110-hint b{font-weight:600}
+.v110-hint.ok{color:#1F6F54}.v110-hint.warn{color:#A15C12}
+.v110-flash{animation:v110flash 1.6s ease}
+@keyframes v110flash{0%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--id-accent,#C2410C) 45%,transparent)}100%{box-shadow:none}}
+@media(max-width:1100px){.v110-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){
+  #carteira .v110-top{flex-direction:column;align-items:flex-start}
+  #carteira .v110-base{text-align:left}
+  .v110-kpis{grid-template-columns:1fr 1fr}
+  .v110-col-bar{display:none}
+  .v110-table thead{display:none}
+  .v110-table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 14px;border-bottom:1px solid #EEF1F4}
+  .v110-table tbody td{border:0!important;padding:2px 0!important;text-align:left!important}
+  .v110-table tbody td.tag{grid-column:1/-1;font-size:14px}
+  .v110-table tbody td[data-label]:not(.tag):before{content:attr(data-label);display:block;font-size:10px;color:#8A94A3;text-transform:uppercase;letter-spacing:.06em}
+  .v110-table tbody td.act{grid-column:1/-1;text-align:left!important;width:auto}
+  .v110-table tfoot tr.sem td small{max-width:none}
+  .v110-mini-card{flex-direction:column;align-items:stretch}
+}
+@media(max-width:520px){.v110-kpis{grid-template-columns:1fr}.v110-tools{width:100%}.v110-in{flex:1;min-width:0}}
+</style>
+<style id="v110IdentityStyle">
+/* ===================== v110 · Identidade visual =====================
+   Grafite + laranja de primer (cor da estrutura metálica antes da pintura).
+   Marca: perfil I (viga) em bloco laranja. Tipografia: IBM Plex Sans + Plex Mono para rótulos.
+*/
+:root{
+  --id-ink:#111827;--id-ink2:#1F2937;--id-mut:#5B6675;--id-line:#E3E7EC;--id-bg:#F4F5F7;
+  --id-rail:#0F1115;--id-rail2:#171A20;--id-rail-line:#23272F;--id-rail-txt:#8B93A1;
+  --id-accent:#C2410C;--id-accent2:#EA580C;
+  --id-mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Consolas,monospace;
+  --v90-head:72px;
+}
+html body{background:var(--id-bg)!important;font-variant-numeric:tabular-nums}
+
+/* ---------- menu lateral ---------- */
+html body:not(#v110z) aside.exec-sidebar{background:var(--id-rail)!important;background-image:none!important;border-right:1px solid var(--id-rail-line)!important;box-shadow:none!important}
+html body:not(#v110z) aside.exec-sidebar::before,html body:not(#v110z) aside.exec-sidebar::after{display:none!important}
+html body:not(#v110z) .v80-grid,html body:not(#v110z) .v80-rail-truss,html body:not(#v110z) .v80-steel,html body:not(#v110z) .v80-sheen,html body:not(#v110z) .v80-sweep,html body:not(#v110z) .v80-nav-ind,html body:not(#v110z) .v80-ind-sheen,html body:not(#v110z) .steel-truss-v10,html body:not(#v110z) .steel-meta-v10{display:none!important}
+html body:not(#v110z) .exec-side-brand{border-bottom:1px solid var(--id-rail-line)!important;background:none!important}
+html body:not(#v110z) .exec-side-brand .exec-logo{width:40px!important;height:40px!important;min-width:40px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:9px!important;padding:0!important;overflow:hidden}
+html body:not(#v110z) .exec-side-brand .exec-logo .ss-logo-v15,html body:not(#v110z) .exec-side-brand .exec-logo svg{width:40px!important;height:40px!important;display:block!important;margin:0!important}
+html body:not(#v110z) .exec-brand-text .brand-eyebrow-v15{font:600 9.5px/1 var(--id-mono)!important;letter-spacing:.14em!important;color:var(--id-accent2)!important}
+html body:not(#v110z) .exec-brand-text .steel-brand-name,html body:not(#v110z) .exec-brand-text .steel-brand-name i,html body:not(#v110z) .exec-brand-text .steel-brand-name em{font-style:normal!important;color:#F3F4F6!important;font-weight:600!important;letter-spacing:.02em!important;background:none!important;-webkit-text-fill-color:#F3F4F6!important}
+html body:not(#v110z) .exec-brand-text small{color:var(--id-rail-txt)!important;font-family:var(--id-mono)!important;letter-spacing:.06em!important}
+html body:not(#v110z) .exec-nav-btn{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px!important;color:var(--id-rail-txt)!important;position:relative}
+html body:not(#v110z) .exec-nav-btn .exec-nav-icon{color:var(--id-rail-txt)!important;text-shadow:none!important;filter:none!important}
+html body:not(#v110z) .exec-nav-btn .exec-nav-label{color:#C9CED6!important;font-weight:500!important}
+html body:not(#v110z) .exec-nav-btn:hover{background:rgba(255,255,255,.05)!important}
+html body:not(#v110z) .exec-nav-btn:hover .exec-nav-icon{color:#E5E7EB!important}
+html body:not(#v110z) .exec-nav-btn.active{background:rgba(255,255,255,.08)!important}
+html body:not(#v110z) .exec-nav-btn.active .exec-nav-icon,html body:not(#v110z) .exec-nav-btn.active .exec-nav-label{color:#fff!important}
+html body:not(#v110z) .exec-nav-btn.active::before{content:""!important;display:block!important;position:absolute;left:-7px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--id-accent2)!important;box-shadow:none!important}
+html body:not(#v110z) .exec-nav-btn[data-action="sync"]{margin-top:10px!important}
+html body:not(#v110z) .exec-side-footer,html body:not(#v110z) .exec-clock{color:var(--id-rail-txt)!important;font-family:var(--id-mono)!important;border-color:var(--id-rail-line)!important;background:none!important}
+html body:not(#v110z) #railToggleV10{background:#fff!important;color:var(--id-ink)!important;border:1px solid var(--id-line)!important;box-shadow:0 1px 2px rgba(16,24,40,.08)!important}
+
+/* ---------- cabeçalho ---------- */
+html body:not(#v110z) .exec-page-head{background:#fff!important;background-image:none!important;border-bottom:1px solid var(--id-line)!important;box-shadow:none!important}
+html body:not(#v110z) .exec-page-head::before,html body:not(#v110z) .exec-page-head::after,html body:not(#v110z) .v80-head-beam{display:none!important}
+html body:not(#v110z) .exec-page-head .exec-project-mark{display:none!important}
+html body:not(#v110z) .exec-page-head .exec-project-copy .project-kicker-v15{display:block!important;font:600 9.5px/1 var(--id-mono)!important;letter-spacing:.16em!important;color:var(--id-accent)!important;margin:0 0 5px!important}
+html body:not(#v110z) .exec-page-head .project-title-v15,html body:not(#v110z) .exec-page-head .project-title-v15 i,html body:not(#v110z) .exec-page-head .project-title-v15 em{font-style:normal!important;font-size:17px!important;line-height:1.1!important;font-weight:700!important;letter-spacing:.01em!important;color:var(--id-ink)!important;background:none!important;-webkit-text-fill-color:var(--id-ink)!important;text-shadow:none!important}
+html body:not(#v110z) .exec-page-head .project-title-v15 em{font-weight:400!important;color:var(--id-mut)!important;-webkit-text-fill-color:var(--id-mut)!important;margin-left:5px!important}
+html body:not(#v110z) .exec-page-head .exec-project-copy small{display:none!important}
+html body:not(#v110z) .exec-page-head .exec-page-divider{background:var(--id-line)!important;height:32px!important}
+html body:not(#v110z) .exec-page-head #execPageTitle{color:var(--id-ink)!important;font-size:18px!important;font-weight:600!important;letter-spacing:-.005em!important;text-shadow:none!important}
+html body:not(#v110z) .exec-page-head .exec-page-title span{color:var(--id-mut)!important;font-size:12px!important;letter-spacing:0!important;text-transform:none!important}
+html body:not(#v110z) .exec-page-head .exec-page-title em{color:var(--id-mut)!important}
+html body:not(#v110z) .exec-page-head .v90-svgbox{display:none!important}
+html body:not(#v110z) .exec-page-head .v90-scene{justify-content:flex-end!important;padding-right:6px}
+html body:not(#v110z) .exec-page-head .v90-readout{border-left:1px solid var(--id-line)!important;padding-left:18px!important}
+html body:not(#v110z) .exec-page-head .v90-readout b{color:var(--id-ink)!important;font-size:22px!important;font-weight:600!important;font-family:var(--id-mono)!important;letter-spacing:-.02em!important}
+html body:not(#v110z) .exec-page-head .v90-readout span{color:var(--id-mut)!important;font-size:11px!important;text-transform:none!important;letter-spacing:0!important}
+html body:not(#v110z) .exec-page-head .v73-present-btn{background:#fff!important;border:1px solid #D4DAE1!important;color:var(--id-ink)!important;border-radius:8px!important;font-weight:600!important;box-shadow:none!important}
+html body:not(#v110z) .exec-page-head .v73-present-btn:hover{border-color:var(--id-ink)!important}
+html body:not(#v110z) .exec-page-head .system-status-panel{background:#F7F8FA!important;border:1px solid var(--id-line)!important;border-radius:8px!important;box-shadow:none!important}
+html body:not(#v110z) .exec-page-head .system-status-copy b{color:var(--id-ink)!important;font-family:var(--id-mono)!important;font-size:10.5px!important;letter-spacing:.08em!important}
+html body:not(#v110z) .exec-page-head .system-status-copy small{color:var(--id-mut)!important}
+html body:not(#v110z) .exec-page-head .sys-chip{background:#fff!important;border:1px solid var(--id-line)!important;color:var(--id-mut)!important;font-family:var(--id-mono)!important}
+html body:not(#v110z) .exec-page-head .sys-chip.on{color:#1F6F54!important;border-color:#C9E3D6!important;background:#F1F8F4!important}
+html body:not(#v110z) .exec-page-head .sys-chip.on i{background:#1F6F54!important;box-shadow:none!important}
+html body:not(#v110z) .exec-page-head .system-status-orb{box-shadow:none!important}
+
+html body.sidebar-v10-open:not(#v110z) .exec-page-head .exec-project-brand,html body.sidebar-v10-open:not(#v110z) .exec-page-head .exec-page-divider{display:none!important}
+
+/* ---------- conteúdo: acabamento comum ---------- */
+html body:not(#v110z) main.wrap .v90-card,html body:not(#v110z) main.wrap .card,html body:not(#v110z) main.wrap .assembly-card,html body:not(#v110z) main.wrap .forecast-card{border-color:var(--id-line)!important;box-shadow:none!important;border-radius:10px!important}
+html body:not(#v110z) main.wrap .v90-card h3,html body:not(#v110z) main.wrap .forecast-head h3{color:var(--id-ink)!important;letter-spacing:-.005em}
+html body:not(#v110z) main.wrap .ey,html body:not(#v110z) main.wrap .assembly-head-title small{font-family:var(--id-mono)!important;letter-spacing:.14em!important;color:var(--id-accent)!important}
+html body:not(#v110z) main.wrap .top h1{color:var(--id-ink)!important;letter-spacing:-.01em}
+html body:not(#v110z) main.wrap .action-btn.export,html body:not(#v110z) main.wrap .v90-card .action-btn{background:var(--id-ink)!important;border-color:var(--id-ink)!important;color:#fff!important;border-radius:8px!important}
+html body:not(#v110z) main.wrap .action-btn.export:hover{background:var(--id-accent)!important;border-color:var(--id-accent)!important}
+
+html body:not(#v110z) main.wrap .v110-mini-card{border:1px solid var(--id-line)!important;border-left:3px solid var(--id-accent)!important;border-radius:10px!important;box-shadow:none!important}
+/* botões da carteira (vencem os estilos globais de <button>) */
+html body:not(#v110z) #carteira .v110-btn,html body:not(#v110z) .v110-mini-card .v110-btn{background:var(--id-ink)!important;color:#fff!important;border:1px solid var(--id-ink)!important;border-radius:7px!important;height:30px!important;padding:0 12px!important;font:600 12px/1 'IBM Plex Sans','Segoe UI',sans-serif!important;box-shadow:none!important;text-transform:none!important;letter-spacing:0!important}
+html body:not(#v110z) #carteira .v110-btn:hover{background:var(--id-accent)!important;border-color:var(--id-accent)!important}
+html body:not(#v110z) .v110-mini-card .v110-btn.ghost{background:#fff!important;color:var(--id-ink)!important;border-color:#D4DAE1!important}
+html body:not(#v110z) .v110-mini-card .v110-btn.ghost:hover{border-color:var(--id-ink)!important}
+
+/* ---------- entrada do ADM ---------- */
+html body:not(#v110z) .adm-enter-btn{background:var(--id-ink)!important;border-color:var(--id-ink)!important;color:#fff!important;box-shadow:none!important}
+html body:not(#v110z) .adm-enter-btn:hover{background:var(--id-accent)!important;border-color:var(--id-accent)!important}
+html body:not(#v110z) .adm-gateway-mark .ss-logo-v15 svg{width:44px!important;height:44px!important}
+html body:not(#v110z) .adm-gateway-mark{background:transparent!important;border:0!important;box-shadow:none!important}
+html body:not(#v110z) .adm-gateway-title small{font-family:var(--id-mono)!important;color:var(--id-accent2)!important;letter-spacing:.14em!important}
+
+html body:not(#v110z) .v110-mark rect,html body:not(#v110z) .v110-mark path{stroke:none!important;filter:none!important;animation:none!important}
+html body:not(#v110z) .v110-mark rect{fill:#C2410C!important}
+html body:not(#v110z) .v110-mark path{fill:#fff!important}
+html body:not(#v110z) .v110-mark path+path{fill:#FDBA74!important}
+@media(min-width:901px){html body:not(#v110z) .exec-page-head #v100MobPct{display:none!important}}
+@media(max-width:900px){
+  html body:not(#v110z) .exec-page-head .exec-project-brand,html body:not(#v110z) .exec-page-head .exec-page-divider{display:none!important}
+  html body:not(#v110z) .exec-page-head .v90-scene{display:none!important}
+}
+html:not(#v110z),html:not(#v110z) body:not(#v110z){background:#F4F5F7!important;background-image:none!important}
+</style>
+<script id="v110CarteiraJS">
+/* ===================== v110 · Carteira de TAGs a montar ===================== */
+(function(){
+  // ---- configuração --------------------------------------------------------
+  const BASE='2026-11-25';               // só conta lançamento criado a partir desta data
+  const BASE_BR='25/11/2026';
+  const PPUS=['3.9.3','4.3.6.2'];         // itens de montagem que consomem a carteira
+  const LISTA=[
+    ['MEDIDOR ULTRASSÔNICO',601.68],['B-12001A - PLAT-A',1344.95],['B-12001A - PLAT-B',1046.80],
+    ['B-12001B - PLAT-C',1344.95],['B-12001B - PLAT-D',1344.95],['B-12016A',158.11],['B-12016B',158.11],
+    ['DL-12001A',712.90],['DL-12001B',712.90],['DL-12001C',340.20],['DL-12001D',712.90],['T-12001',584.00],
+    ['V-12010',1641.70],['P-12008',291.50],['P-12009',458.10],['P-12019A',307.60],['P-12019B',322.20],
+    ['V-12002',1213.90],['V-12005',921.20],['AIR COOLER',13680.00],['EST-IV',500.00],['V-12001',2261.40],
+    ['B-12009A',81.00],['B-12009B',291.50],['FT-12002A',149.00],['EST-II',14398.03848],['EST-I',4939.10],
+    ['V-12011',1925.00],['SUPORTES DE TUBULAÇÃO',21000.00]
+  ];
+  // ---------------------------------------------------------------------------
+  const $=id=>document.getElementById(id);
+  const kg=n=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);
+  const kg0=n=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}).format(n||0);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').trim();
+  const CAT={};LISTA.forEach(([t,k],i)=>CAT[key(t)]={tag:t,kg:k,i});
+  window.V110_CARTEIRA={lista:LISTA,base:BASE,ppus:PPUS};
+
+  function createdDay(r){
+    const c=r&&r.created_at; if(c==null||c==='')return null;
+    if(typeof c==='number')return new Date(c<1e12?c*1000:c).toISOString().slice(0,10);
+    return String(c).slice(0,10);
+  }
+  const afterBase=r=>{const d=createdDay(r);return !d||d>=BASE};
+
+  function compute(){
+    let M=[],F=[];
+    try{M=CLOUD_MEASUREMENTS||[]}catch(e){}
+    try{F=CLOUD_FORECASTS||[]}catch(e){}
+    const use=r=>PPUS.includes(String(r.item_ppu||'').trim())&&afterBase(r);
+    const g={};
+    M.filter(use).forEach(r=>{const k=key(r.tag),gk=k+'|'+r.month+'|'+r.item_ppu;(g[gk]||(g[gk]={k,raw:r.tag,m:0,f:0})).m+=Number(r.kg)||0});
+    F.filter(use).forEach(r=>{const k=key(r.tag),gk=k+'|'+r.month+'|'+r.item_ppu;(g[gk]||(g[gk]={k,raw:r.tag,m:0,f:0})).f+=Number(r.kg)||0});
+    const rows=LISTA.map(([t,k],i)=>({tag:t,kg:k,i,real:0,prog:0}));
+    const byKey={};rows.forEach(r=>byKey[key(r.tag)]=r);
+    const out={};
+    Object.values(g).forEach(x=>{
+      const prog=Math.max(x.f-x.m,0);
+      const r=byKey[x.k];
+      if(r){r.real+=x.m;r.prog+=prog}
+      else{const o=out[x.k]||(out[x.k]={tag:String(x.raw||'').trim().toUpperCase()||'(sem TAG)',real:0,prog:0});o.real+=x.m;o.prog+=prog}
+    });
+    rows.forEach(r=>{
+      r.disp=Math.max(r.kg-r.real-r.prog,0);
+      r.rest=Math.max(r.kg-r.real,0);
+      r.over=r.real+r.prog-r.kg>0.5;
+      r.st=r.real>=r.kg-0.5?'ok':(r.real>0?'mont':(r.prog>0?'prog':'livre'));
+    });
+    const T={kg:0,real:0,prog:0,disp:0,rest:0};
+    rows.forEach(r=>{T.kg+=r.kg;T.real+=Math.min(r.real,r.kg);T.prog+=Math.min(r.prog,Math.max(r.kg-r.real,0));T.disp+=r.disp;T.rest+=r.rest});
+    let saldoMont=null;
+    try{saldoMont=ASSEMBLY_ITEMS.reduce((s,k)=>s+Math.max(assemblyTargetKg(k)-assemblyActualKg(k),0),0)}catch(e){}
+    return {rows,out:Object.values(out),T,saldoMont,semTag:saldoMont==null?null:saldoMont-T.rest};
+  }
+  window.v110Carteira=compute;
+
+  const ST={livre:['A programar','livre'],prog:['Programada','prog'],mont:['Em montagem','mont'],ok:['Montada','ok']};
+
+  function render(){
+    const sec=$('carteira');if(!sec)return;
+    const C=compute(),T=C.T;
+    const pct=v=>T.kg?(v/T.kg*100):0;
+    $('v110Kpis').innerHTML=`
+      <div class="v110-kpi"><small>Carteira total</small><b>${kg0(T.kg)}<i> kg</i></b><span>${LISTA.length} TAGs</span></div>
+      <div class="v110-kpi real"><small>Realizado</small><b>${kg0(T.real)}<i> kg</i></b><span>${pct(T.real).toFixed(1).replace('.',',')}% da carteira</span></div>
+      <div class="v110-kpi prog"><small>Programado</small><b>${kg0(T.prog)}<i> kg</i></b><span>previsto, ainda não medido</span></div>
+      <div class="v110-kpi disp"><small>Disponível para programar</small><b>${kg0(T.disp)}<i> kg</i></b><span>${C.rows.filter(r=>r.disp>0.5).length} TAGs com saldo</span></div>
+      ${C.semTag==null?'':`<div class="v110-kpi sem ${C.semTag<-0.5?'neg':''}"><small>${C.semTag<-0.5?'Carteira acima do saldo':'Saldo sem TAG'}</small><b>${kg0(Math.abs(C.semTag))}<i> kg</i></b><span>${C.semTag<-0.5?'passa o saldo de montagem do contrato':'saldo de montagem ainda sem TAG'}</span></div>`}`;
+    $('v110Bar').innerHTML=`<span class="real" style="width:${pct(T.real)}%"></span><span class="prog" style="width:${pct(T.prog)}%"></span><span class="disp" style="width:${pct(T.disp)}%"></span>`;
+
+    const q=key($('v110Search').value),fs=$('v110Status').value,so=$('v110Sort').value;
+    let rows=C.rows.filter(r=>(!q||key(r.tag).includes(q))&&(!fs||(fs==='over'?r.over:r.st===fs)));
+    if(so==='saldo')rows.sort((a,b)=>b.disp-a.disp);
+    else if(so==='az')rows.sort((a,b)=>a.tag.localeCompare(b.tag,'pt-BR',{numeric:true}));
+    $('v110Body').innerHTML=rows.length?rows.map(r=>{
+      const w=v=>r.kg?Math.min(v/r.kg*100,100):0;
+      const [lbl,cls]=ST[r.st];
+      return `<tr class="${r.st==='ok'?'done':''}">
+        <td class="tag" data-label="TAG"><b>${esc(r.tag)}</b></td>
+        <td class="r" data-label="Carteira">${kg(r.kg)}</td>
+        <td class="r" data-label="Realizado">${r.real?kg(r.real):'<span class="z">—</span>'}</td>
+        <td class="r" data-label="Programado">${r.prog?kg(r.prog):'<span class="z">—</span>'}</td>
+        <td class="r strong" data-label="Disponível">${kg(r.disp)}</td>
+        <td class="v110-col-bar" data-label="Consumo"><div class="v110-mini"><span class="real" style="width:${w(r.real)}%"></span><span class="prog" style="width:${Math.min(w(r.prog),100-w(r.real))}%"></span></div></td>
+        <td data-label="Situação"><span class="v110-st ${cls}">${lbl}</span>${r.over?' <span class="v110-st over" title="Realizado + programado passa o peso da carteira">Acima</span>':''}</td>
+        <td class="act">${r.disp>0.5?`<button type="button" class="v110-btn" data-prog="${esc(r.tag)}">Programar</button>`:''}</td>
+      </tr>`}).join(''):'<tr><td colspan="8" class="v110-empty">Nenhuma TAG neste filtro.</td></tr>';
+
+    const sem=C.semTag;
+    $('v110Foot').innerHTML=`
+      <tr class="tot"><td>Total da carteira</td><td class="r">${kg(T.kg)}</td><td class="r">${kg(T.real)}</td><td class="r">${kg(T.prog)}</td><td class="r">${kg(T.disp)}</td><td colspan="3"></td></tr>
+      ${sem==null?'':`<tr class="sem"><td><b>SEM TAG</b><small>${sem<-0.5
+        ?'A carteira restante passa o saldo de montagem do contrato (meta com aditivo − montado). Essa diferença vira excedente se o aditivo não cobrir.'
+        :'Saldo de montagem do contrato (meta com aditivo − montado) que ainda não tem TAG definida. Lançamentos fora da lista caem aqui.'}</small></td>
+        <td class="r">${sem<-0.5?'−':''}${kg(Math.abs(sem))}</td><td colspan="6" class="sem-note">Saldo de montagem: ${kg(C.saldoMont)} kg · carteira a montar: ${kg(T.rest)} kg</td></tr>`}`;
+
+    const oc=$('v110OutCard');
+    if(C.out.length){oc.hidden=false;$('v110OutBody').innerHTML=C.out.sort((a,b)=>(b.real+b.prog)-(a.real+a.prog)).map(o=>`<tr><td><b>${esc(o.tag)}</b></td><td class="r">${o.real?kg(o.real):'—'}</td><td class="r">${o.prog?kg(o.prog):'—'}</td></tr>`).join('')}
+    else oc.hidden=true;
+    paintMini(C);
+    fillDatalist(C);
+  }
+
+  // ---- cartão resumido no Avanço físico ----
+  function paintMini(C){
+    let el=$('v110Mini');
+    if(!el){
+      const peso=$('peso');if(!peso)return;
+      el=document.createElement('div');el.id='v110Mini';el.className='v110-mini-card';
+      const after=$('v90Tags')||peso.firstElementChild;
+      after.parentNode.insertBefore(el,after);
+    }
+    const T=C.T,p=v=>T.kg?v/T.kg*100:0;
+    el.innerHTML=`<div class="v110-mini-l"><small>CARTEIRA DE TAGs A MONTAR</small><b>${kg0(T.rest)} kg a montar <em>em ${C.rows.filter(r=>r.st!=='ok').length} TAGs</em></b>
+      <div class="v110-bar sm"><span class="real" style="width:${p(T.real)}%"></span><span class="prog" style="width:${p(T.prog)}%"></span><span class="disp" style="width:${p(T.disp)}%"></span></div>
+      <span class="v110-mini-sub">Programado ${kg0(T.prog)} kg · disponível ${kg0(T.disp)} kg${C.semTag!=null&&C.semTag>0.5?` · sem TAG ${kg0(C.semTag)} kg`:''}</span></div>
+      <button type="button" class="v110-btn ghost" data-go="carteira">Abrir carteira →</button>`;
+  }
+
+  // ---- seleção da TAG nos formulários do ADM ----
+  function fillDatalist(C){
+    let dl=$('v110DL');
+    if(!dl){dl=document.createElement('datalist');dl.id='v110DL';document.body.appendChild(dl)}
+    dl.innerHTML=C.rows.filter(r=>r.st!=='ok').map(r=>`<option value="${esc(r.tag)}" label="disponível ${kg(r.disp)} kg"></option>`).join('');
+    ['forecastTag','measurementTag'].forEach(id=>{const i=$(id);if(i&&i.getAttribute('list')!=='v110DL'){i.setAttribute('list','v110DL');i.setAttribute('autocomplete','off')}});
+    hint('forecast');hint('measurement');
+  }
+  function hint(kind){
+    const inp=$(kind+'Tag');if(!inp)return;
+    let h=$('v110Hint_'+kind);
+    if(!h){h=document.createElement('small');h.id='v110Hint_'+kind;h.className='v110-hint';inp.insertAdjacentElement('afterend',h)}
+    const ppu=($(kind+'Item')||{}).value||'';
+    const k=key(inp.value);
+    if(!k){h.textContent=PPUS.includes(ppu)?'Escolha uma TAG da carteira na lista.':'';h.className='v110-hint';return}
+    const r=compute().rows.find(x=>key(x.tag)===k);
+    if(r){h.innerHTML=`Carteira: <b>${kg(r.disp)} kg</b> disponíveis de ${kg(r.kg)} kg${PPUS.includes(ppu)?'':' · este item PPU não desconta a carteira'}`;h.className='v110-hint ok'}
+    else if(PPUS.includes(ppu)){h.textContent='TAG fora da carteira: vai contar como saldo sem TAG.';h.className='v110-hint warn'}
+    else{h.textContent='';h.className='v110-hint'}
+  }
+  function bindForms(){
+    ['forecast','measurement'].forEach(kind=>{
+      const inp=$(kind+'Tag'),it=$(kind+'Item');if(!inp||inp.dataset.v110)return;inp.dataset.v110='1';
+      inp.addEventListener('input',()=>hint(kind));
+      inp.addEventListener('change',()=>{
+        hint(kind);
+        const w=$(kind+'Weight'),r=compute().rows.find(x=>key(x.tag)===key(inp.value));
+        if(r){inp.value=r.tag;if(w&&!w.value&&kind==='forecast'&&r.disp>0)w.value=Math.round(r.disp*100)/100}
+      });
+      if(it)it.addEventListener('change',()=>hint(kind));
+    });
+  }
+
+  // ---- navegação (mesmo padrão da aba Peso por PPU) ----
+  function show(){
+    const sec=$('carteira');if(!sec)return;
+    document.querySelectorAll('main.wrap > section').forEach(s=>{if(s!==sec)s.classList.add('hidden')});
+    sec.classList.remove('hidden');
+    document.querySelectorAll('.exec-nav-btn[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go==='carteira'));
+    const t=$('execPageTitle');if(t)t.textContent='Carteira de TAGs';
+    render();window.scrollTo({top:0});
+  }
+  function programar(tag){
+    const r=compute().rows.find(x=>x.tag===tag);
+    const b=document.querySelector('.exec-nav-btn[data-go="adm"]');if(b)b.click();
+    setTimeout(()=>{
+      if(typeof clearForecastForm==='function')try{clearForecastForm()}catch(e){}
+      const t=$('forecastTag'),w=$('forecastWeight'),it=$('forecastItem');
+      if(t)t.value=tag;
+      if(w&&r)w.value=Math.round(r.disp*100)/100;
+      if(it&&!PPUS.includes(it.value))it.value='4.3.6.2';
+      hint('forecast');
+      const card=t&&t.closest('.adm-entry-card');
+      if(card&&!card.closest('.hidden')){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('v110-flash');setTimeout(()=>card.classList.remove('v110-flash'),1800);w&&w.focus()}
+    },350);
+  }
+  document.addEventListener('click',e=>{
+    const p=e.target.closest('[data-prog]');if(p){programar(p.dataset.prog);return}
+    const b=e.target.closest('[data-go]');
+    if(b&&b.dataset.go==='carteira'){e.preventDefault();setTimeout(show,0);return}
+    if(b||e.target.closest('#tagsBackPeso,#excessBackPeso,.tab[data-tab]')){const s=$('carteira');if(s)s.classList.add('hidden')}
+  });
+  ['v110Search','v110Status','v110Sort'].forEach(id=>{const el=$(id);if(el)el.addEventListener(id==='v110Search'?'input':'change',render)});
+
+  // ---- atualiza junto com a sincronização online ----
+  const prev=window.refreshAllCloudViews;
+  if(typeof prev==='function'){window.refreshAllCloudViews=function(){const r=prev.apply(this,arguments);try{render()}catch(e){console.warn('Carteira',e)}return r}}
+  let sig='';
+  setInterval(()=>{let s='';try{s=CLOUD_MEASUREMENTS.length+'/'+CLOUD_FORECASTS.length+'/'+(D.rows||[]).length}catch(e){}if(s!==sig){sig=s;try{render()}catch(e){}}},2500);
+  bindForms();
+  setTimeout(()=>{try{render()}catch(e){console.warn('Carteira',e)}},400);
+})();
+</script>
+<script id="v110IdentityJS">
+/* ===================== v110 · Identidade: marca nova ===================== */
+(function(){
+  const MARK='<svg viewBox="0 0 40 40" aria-hidden="true" class="v110-mark"><rect width="40" height="40" rx="9" fill="#C2410C"/><path d="M10.5 10.5h19v4.2h-7.4v10.6h7.4v4.2h-19v-4.2h7.4V14.7h-7.4z" fill="#fff"/><path d="M10.5 10.5h19v1.4h-19zM10.5 28.1h19v1.4h-19z" fill="#FDBA74" opacity=".55"/></svg>';
+  function apply(){
+    document.querySelectorAll('.ss-logo-v15').forEach(el=>{if(!el.querySelector('.v110-mark')){el.innerHTML=MARK;el.setAttribute('aria-label','Steel Structure')}});
+    const k=document.querySelector('.exec-page-head .project-kicker-v15');if(k)k.textContent='CONTROLE DE MONTAGEM';
+    const e=document.querySelector('.exec-side-brand .brand-eyebrow-v15');if(e)e.textContent='CONTROLE DE MONTAGEM';
+    const sm=document.querySelector('.exec-side-brand small');if(sm)sm.textContent='PESOS · MEDIÇÃO · CQ';
+  }
+  apply();setTimeout(apply,800);setTimeout(apply,2500);
+  try{
+    let l=document.querySelector('link[rel~="icon"]');
+    if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}
+    l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(MARK.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
