@@ -2520,15 +2520,20 @@ header{isolation:isolate!important}header:before{content:""!important;position:a
     <div class="v110-base" id="v110Base">Base da carteira<b>25/11/2026</b><span>lançamentos a partir desta data</span></div>
   </div>
 
-  <div class="v110-kpis" id="v110Kpis"></div>
-  <div class="v110-bar-card">
+  <div class="v110-seg" id="v110Seg" role="tablist">
+    <button type="button" data-v110view="todas" class="on">Todas</button>
+    <button type="button" data-v110view="amontar">A montar <span id="v110SegA"></span></button>
+    <button type="button" data-v110view="montadas">Já montadas <span id="v110SegM"></span></button>
+  </div>
+  <div class="v110-kpis" id="v110Kpis" data-v110grp="amontar"></div>
+  <div class="v110-bar-card" data-v110grp="amontar">
     <div class="v110-bar" id="v110Bar"></div>
     <div class="v110-legend"><span><i class="real"></i>Realizado</span><span><i class="prog"></i>Programado</span><span><i class="disp"></i>Disponível para programar</span></div>
   </div>
 
-  <div class="v110-card">
+  <div class="v110-card" data-v110grp="amontar">
     <div class="v110-card-head">
-      <div><h3>TAGs da carteira</h3><p>Escolha a TAG antes de programar. O botão <b>Programar</b> abre o ADM com a TAG e o saldo já preenchidos.</p></div>
+      <div><h3>A montar — TAGs da carteira</h3><p>Escolha a TAG antes de programar. O botão <b>Programar</b> abre o ADM com a TAG e o saldo já preenchidos.</p></div>
       <div class="v110-tools">
         <input id="v110Search" class="v110-in" type="search" placeholder="Buscar TAG…">
         <select id="v110Status" class="v110-in">
@@ -2555,7 +2560,21 @@ header{isolation:isolate!important}header:before{content:""!important;position:a
     </div>
   </div>
 
-  <div class="v110-card" id="v110OutCard" hidden>
+  <div class="v110-card" data-v110grp="montadas" id="v110DoneCard">
+    <div class="v110-card-head">
+      <div><h3>Já montadas — histórico do Peso por PPU</h3><p>Estruturas com montagem lançada nos itens 3.9.3 e 4.3.6.2, com o peso executado total (inclui excedente, igual à aba Peso por PPU).</p></div>
+      <div class="v110-done-tot" id="v110DoneTot"></div>
+    </div>
+    <div class="v110-table-wrap">
+      <table class="v110-table">
+        <thead><tr><th>TAG</th><th class="r">3.9.3 (kg)</th><th class="r">4.3.6.2 (kg)</th><th class="r">Total montado (kg)</th><th>Meses</th><th>Situação</th></tr></thead>
+        <tbody id="v110DoneBody"></tbody>
+        <tfoot id="v110DoneFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="v110-card" id="v110OutCard" data-v110grp="amontar" hidden>
     <div class="v110-card-head"><div><h3>Lançamentos de montagem fora da carteira</h3><p>Previsões e medições de 3.9.3 / 4.3.6.2 feitas a partir da base com TAG que não está na lista. Entram no saldo <b>sem TAG</b>.</p></div></div>
     <div class="v110-table-wrap"><table class="v110-table"><thead><tr><th>TAG lançada</th><th class="r">Realizado</th><th class="r">Programado</th></tr></thead><tbody id="v110OutBody"></tbody></table></div>
   </div>
@@ -9583,6 +9602,16 @@ main .top::before{font-size:11px!important}
 .v110-hint.ok{color:#1F6F54}.v110-hint.warn{color:#A15C12}
 .v110-flash{animation:v110flash 1.6s ease}
 @keyframes v110flash{0%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--id-accent,#C2410C) 45%,transparent)}100%{box-shadow:none}}
+.v110-seg{display:inline-flex;gap:2px;background:#E9ECF0;border-radius:9px;padding:3px;margin-bottom:14px}
+html body #carteira .v110-seg button{height:32px!important;padding:0 14px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#5B6675!important;font:600 12.5px/1 'IBM Plex Sans','Segoe UI',sans-serif!important;cursor:pointer;box-shadow:none!important;text-transform:none!important;letter-spacing:0!important}
+html body #carteira .v110-seg button.on{background:#fff!important;color:#111827!important;box-shadow:0 1px 2px rgba(16,24,40,.12)!important}
+.v110-seg button span{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(17,24,39,.08);font:600 11px/1.5 var(--id-mono,'IBM Plex Mono',monospace)}
+#carteira .v110-off{display:none!important}
+.v110-done-tot{text-align:right;line-height:1.25}
+.v110-done-tot small{display:block;font:600 10.5px/1.2 var(--id-mono,'IBM Plex Mono',monospace);letter-spacing:.08em;text-transform:uppercase;color:#5B6675}
+.v110-done-tot b{display:block;font-size:20px;font-weight:600;color:#1F6F54;font-variant-numeric:tabular-nums}
+.v110-done-tot span{font-size:11.5px;color:#5B6675}
+.v110-also{display:block;font-size:11px;color:#A15C12;margin-top:2px;font-weight:500}
 @media(max-width:1100px){.v110-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){
   #carteira .v110-top{flex-direction:column;align-items:flex-start}
@@ -9599,6 +9628,7 @@ main .top::before{font-size:11px!important}
   .v110-mini-card{flex-direction:column;align-items:stretch}
 }
 @media(max-width:520px){.v110-kpis{grid-template-columns:1fr}.v110-tools{width:100%}.v110-in{flex:1;min-width:0}}
+html body #carteira .v110-st.ok{background:#1F6F54!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 </style>
 <style id="v110IdentityStyle">
 /* ===================== v110 · Identidade visual =====================
@@ -9761,6 +9791,32 @@ html:not(#v110z),html:not(#v110z) body:not(#v110z){background:#F4F5F7!important;
   }
   window.v110Carteira=compute;
 
+  // ---- já montadas: histórico do Peso por PPU (base histórica + medições online, peso bruto) ----
+  const MESES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  const AB=m=>{const i=MESES.indexOf(String(m||'').toUpperCase());return i<0?String(m||''):['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][i]};
+  function computeDone(C){
+    let S=[],M=[];
+    try{S=STATIC_WEIGHT_ROWS||[]}catch(e){}
+    try{M=CLOUD_MEASUREMENTS||[]}catch(e){}
+    const recs=[];
+    S.forEach(r=>recs.push({month:r[0],tag:r[1],ppu:String(r[2]),kg:Number(r[3])||0}));
+    // medições online; as feitas a partir da base com TAG da carteira já aparecem como "Realizado" na carteira
+    M.forEach(r=>{if(afterBase(r)&&CAT[key(r.tag)])return;recs.push({month:r.month,tag:r.tag,ppu:String(r.item_ppu||'').trim(),kg:Number(r.kg)||0})});
+    const g={};
+    recs.filter(r=>PPUS.includes(r.ppu)&&r.kg).forEach(r=>{
+      const k=key(r.tag);const x=g[k]||(g[k]={tag:String(r.tag||'').trim().toUpperCase()||'(SEM TAG)',p:{},kg:0,m:new Set()});
+      x.p[r.ppu]=(x.p[r.ppu]||0)+r.kg;x.kg+=r.kg;x.m.add(MESES.indexOf(String(r.month||'').toUpperCase()));
+    });
+    const cart={};(C||compute()).rows.forEach(r=>cart[key(r.tag)]=r);
+    return Object.entries(g).map(([k,x])=>{
+      const ms=[...x.m].filter(i=>i>=0).sort((a,b)=>a-b);
+      const per=!ms.length?'—':(ms.length===1?AB(MESES[ms[0]]):AB(MESES[ms[0]])+' a '+AB(MESES[ms[ms.length-1]]));
+      return {...x,per,cart:cart[k]||null};
+    }).sort((a,b)=>b.kg-a.kg);
+  }
+  window.v110Montadas=computeDone;
+  let VIEW='todas';
+
   const ST={livre:['A programar','livre'],prog:['Programada','prog'],mont:['Em montagem','mont'],ok:['Montada','ok']};
 
   function render(){
@@ -9804,8 +9860,33 @@ html:not(#v110z),html:not(#v110z) body:not(#v110z){background:#F4F5F7!important;
     const oc=$('v110OutCard');
     if(C.out.length){oc.hidden=false;$('v110OutBody').innerHTML=C.out.sort((a,b)=>(b.real+b.prog)-(a.real+a.prog)).map(o=>`<tr><td><b>${esc(o.tag)}</b></td><td class="r">${o.real?kg(o.real):'—'}</td><td class="r">${o.prog?kg(o.prog):'—'}</td></tr>`).join('')}
     else oc.hidden=true;
+    renderDone(C);
     paintMini(C);
     fillDatalist(C);
+  }
+
+  function renderDone(C){
+    const L=computeDone(C);
+    const q=key(($('v110Search')||{}).value||'');
+    const rows=L.filter(x=>!q||key(x.tag).includes(q));
+    const t={a:0,b:0,kg:0};L.forEach(x=>{t.a+=x.p['3.9.3']||0;t.b+=x.p['4.3.6.2']||0;t.kg+=x.kg});
+    $('v110SegA').textContent=C.rows.filter(r=>r.st!=='ok').length;
+    $('v110SegM').textContent=L.length;
+    $('v110DoneTot').innerHTML=`<small>Total montado</small><b>${kg0(t.kg)} kg</b><span>${L.length} TAGs</span>`;
+    $('v110DoneBody').innerHTML=rows.length?rows.map(x=>`<tr>
+      <td class="tag" data-label="TAG"><b>${esc(x.tag)}</b>${x.cart?`<small class="v110-also">também na carteira · faltam ${kg(x.cart.rest)} kg</small>`:''}</td>
+      <td class="r" data-label="3.9.3">${x.p['3.9.3']?kg(x.p['3.9.3']):'<span class="z">—</span>'}</td>
+      <td class="r" data-label="4.3.6.2">${x.p['4.3.6.2']?kg(x.p['4.3.6.2']):'<span class="z">—</span>'}</td>
+      <td class="r strong" data-label="Total">${kg(x.kg)}</td>
+      <td data-label="Meses">${esc(x.per)}</td>
+      <td data-label="Situação"><span class="v110-st ${x.cart&&x.cart.rest>0.5?'mont':'ok'}">${x.cart&&x.cart.rest>0.5?'Montagem parcial':'Montada'}</span></td>
+    </tr>`).join(''):'<tr><td colspan="6" class="v110-empty">Nenhuma TAG montada neste filtro.</td></tr>';
+    $('v110DoneFoot').innerHTML=`<tr class="tot"><td>Total já montado</td><td class="r">${kg(t.a)}</td><td class="r">${kg(t.b)}</td><td class="r">${kg(t.kg)}</td><td colspan="2"></td></tr>`;
+    applyView();
+  }
+  function applyView(){
+    document.querySelectorAll('#carteira [data-v110grp]').forEach(el=>{el.classList.toggle('v110-off',VIEW!=='todas'&&el.dataset.v110grp!==VIEW)});
+    document.querySelectorAll('#v110Seg [data-v110view]').forEach(b=>b.classList.toggle('on',b.dataset.v110view===VIEW));
   }
 
   // ---- cartão resumido no Avanço físico ----
@@ -9882,6 +9963,7 @@ html:not(#v110z),html:not(#v110z) body:not(#v110z){background:#F4F5F7!important;
   }
   document.addEventListener('click',e=>{
     const p=e.target.closest('[data-prog]');if(p){programar(p.dataset.prog);return}
+    const v=e.target.closest('[data-v110view]');if(v){VIEW=v.dataset.v110view;applyView();return}
     const b=e.target.closest('[data-go]');
     if(b&&b.dataset.go==='carteira'){e.preventDefault();setTimeout(show,0);return}
     if(b||e.target.closest('#tagsBackPeso,#excessBackPeso,.tab[data-tab]')){const s=$('carteira');if(s)s.classList.add('hidden')}
