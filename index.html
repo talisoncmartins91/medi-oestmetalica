@@ -8499,7 +8499,9 @@ html body main.wrap .v93-read .ok{color:var(--c-green)!important}
     p.innerHTML='<option value="">Todos os itens</option>'+keys().map(k=>`<option value="${k}"${k===selP?' selected':''}>${k} · ${esc(cap1(desc(k)))}</option>`).join('');
     m.innerHTML='<option value="">Todos os meses</option>'+used.map(x=>`<option value="${x}"${x===selM?' selected':''}>${cap1(x)}</option>`).join('');
   }
+  const vM=()=>document.body.classList.contains('adm-liberado'); // valores em R$ só depois da senha do ADM
   function render(){
+    const M=vM();
     if(!$('ex2Kpis')||typeof D==='undefined'||typeof INITIAL_CONTRACTS==='undefined')return;
     fillFilters();
     const {E,EA,inP,inM,upToM}=data();
@@ -8512,9 +8514,9 @@ html body main.wrap .v93-read .ok{color:var(--c-green)!important}
     const pend=ks.filter(k=>addState(k)==='pe'&&(ADDITIVE_WEIGHT[k]||0)>0);
     const kp=[
       {c:'red',l:selM?`Excedente em ${cap1(selM)}`:'Excedente total',v:kg(excKg),s:selP?`item ${selP}`:'todos os itens PPU'},
-      {c:'red',l:selM?`Valor excedente em ${cap1(selM)}`:'Valor excedente',v:R(excR),s:'peso excedente × preço unitário'},
+      ...(M?[{c:'red',l:selM?`Valor excedente em ${cap1(selM)}`:'Valor excedente',v:R(excR),s:'peso excedente × preço unitário'}]:[]),
       {c:itemsWith?'amb':'ok',l:'Itens com excedente',v:`${itemsWith} de ${ks.length}`,s:itemsWith?ks.filter(k=>exc.some(e=>e.ppu===k&&e.exc>0.005)).join(' · '):'nenhum item acima do contrato'},
-      pend.length?{c:'amb',l:'Se aprovar os aditivos pendentes',v:kg(aKg),s:`excedente restante · ${R(aR)} · pendentes: ${pend.join(', ')}`}
+      pend.length?{c:'amb',l:'Se aprovar os aditivos pendentes',v:kg(aKg),s:`excedente restante${M?' · '+R(aR):''} · pendentes: ${pend.join(', ')}`}
                  :{c:'ok',l:'Aditivos',v:'Sem pendência',s:'o contrato vigente já inclui todos os aditivos'}
     ];
     $('ex2Kpis').innerHTML=kp.map(x=>`<div class="ex2-kpi ${x.c}"><small>${x.l}</small><b title="${esc(x.v)}">${x.v}</b><em>${esc(x.s)}</em></div>`).join('');
@@ -8528,35 +8530,35 @@ html body main.wrap .v93-read .ok{color:var(--c-green)!important}
     const T=itRows.reduce((t,r)=>({cap:t.cap+r.cap,exec:t.exec+r.execAcc,acc:t.acc+r.excAcc,per:t.per+r.excPer,perR:t.perR+r.excPer*r.u,accR:t.accR+r.excAcc*r.u}),{cap:0,exec:0,acc:0,per:0,perR:0,accR:0});
     $('ex2ItemNote').textContent=selM?`executado e excedente acumulados até ${cap1(selM)}; a coluna destacada mostra só o mês`:'acumulado de todos os meses';
     const mcol=!!selM;
-    $('ex2Items').innerHTML=`<thead><tr><th>Item PPU</th><th class="r">Contrato vigente</th><th class="r">Executado${mcol?' até o mês':''}</th><th class="r">Excedente${mcol?' até o mês':''}</th><th class="r">% acima do contrato</th>${mcol?`<th class="r">Excedente em ${esc(cap1(selM))}</th>`:''}<th class="r">Preço unitário</th><th class="r">Valor excedente${mcol?' no mês':''}</th></tr></thead><tbody>
+    $('ex2Items').innerHTML=`<thead><tr><th>Item PPU</th><th class="r">Contrato vigente</th><th class="r">Executado${mcol?' até o mês':''}</th><th class="r">Excedente${mcol?' até o mês':''}</th><th class="r">% acima do contrato</th>${mcol?`<th class="r">Excedente em ${esc(cap1(selM))}</th>`:''}${M?`<th class="r">Preço unitário</th><th class="r">Valor excedente${mcol?' no mês':''}</th>`:''}</tr></thead><tbody>
       ${itRows.map(r=>`<tr${r.excAcc>0.005?'':' class="okrow"'}><td><b>${r.k}</b> <span class="ex2-chip ${r.st}">${lab[r.st]}</span><small>${esc(cap1(desc(r.k)))}</small></td>
         <td class="r">${kg(r.cap)}</td><td class="r">${kg(r.execAcc)}</td><td class="r ${r.excAcc>0.005?'ex':'z'}">${r.excAcc>0.005?kg(r.excAcc):'—'}</td>
         <td class="r">${r.excAcc>0.005?pc(r.pct)+`<div class="ex2-bar"><i style="width:${Math.min(100,r.pct*100)}%"></i></div>`:'<span class="z">—</span>'}</td>
         ${mcol?`<td class="r ${r.excPer>0.005?'ex':'z'}">${r.excPer>0.005?kg(r.excPer):'—'}</td>`:''}
-        <td class="r">${R(r.u)}/kg</td><td class="r ${(mcol?r.excPer:r.excAcc)>0.005?'ex':'z'}">${(mcol?r.excPer:r.excAcc)>0.005?R((mcol?r.excPer:r.excAcc)*r.u):'—'}</td></tr>`).join('')}
-      ${ks.length>1?`<tr class="tot"><td>Total</td><td class="r">${kg(T.cap)}</td><td class="r">${kg(T.exec)}</td><td class="r">${kg(T.acc)}</td><td class="r">${T.cap?pc(T.acc/T.cap):'—'}</td>${mcol?`<td class="r">${kg(T.per)}</td>`:''}<td></td><td class="r">${R(mcol?T.perR:T.accR)}</td></tr>`:''}</tbody>`;
+        ${M?`<td class="r">${R(r.u)}/kg</td><td class="r ${(mcol?r.excPer:r.excAcc)>0.005?'ex':'z'}">${(mcol?r.excPer:r.excAcc)>0.005?R((mcol?r.excPer:r.excAcc)*r.u):'—'}</td>`:''}</tr>`).join('')}
+      ${ks.length>1?`<tr class="tot"><td>Total</td><td class="r">${kg(T.cap)}</td><td class="r">${kg(T.exec)}</td><td class="r">${kg(T.acc)}</td><td class="r">${T.cap?pc(T.acc/T.cap):'—'}</td>${mcol?`<td class="r">${kg(T.per)}</td>`:''}${M?`<td></td><td class="r">${R(mcol?T.perR:T.accR)}</td>`:''}</tr>`:''}</tbody>`;
     // ----- Por mês
     const mlist=[...new Set(E.filter(inP).map(e=>e.month))].sort((a,b)=>mIdx(a)-mIdx(b));
     let accR=0,accK=0;
     const mrows=mlist.map(m=>{const em=E.filter(e=>inP(e)&&e.month===m),ex=em.reduce((s,e)=>s+e.exc,0),exR=em.reduce((s,e)=>s+e.exc*unit(e.ppu),0);accK+=ex;accR+=exR;
       return {m,exec:em.reduce((s,e)=>s+e.kg,0),rec:em.reduce((s,e)=>s+e.rec,0),ex,exR,accK,accR}});
-    $('ex2Months').innerHTML=mrows.length?`<thead><tr><th>Mês</th><th class="r">Executado</th><th class="r">Dentro do contrato</th><th class="r">Excedente</th><th class="r">Valor excedente</th><th class="r">Excedente acumulado</th><th class="r">Valor acumulado</th></tr></thead><tbody>
-      ${mrows.map(r=>`<tr class="${r.m===selM?'sel':''}"><td><b>${cap1(r.m)}</b></td><td class="r">${kg(r.exec)}</td><td class="r">${kg(r.rec)}</td><td class="r ${r.ex>0.005?'ex':'z'}">${r.ex>0.005?kg(r.ex):'—'}</td><td class="r ${r.ex>0.005?'ex':'z'}">${r.ex>0.005?R(r.exR):'—'}</td><td class="r">${kg(r.accK)}</td><td class="r">${R(r.accR)}</td></tr>`).join('')}
-      <tr class="tot"><td>Total</td><td class="r">${kg(mrows.reduce((s,r)=>s+r.exec,0))}</td><td class="r">${kg(mrows.reduce((s,r)=>s+r.rec,0))}</td><td class="r">${kg(accK)}</td><td class="r">${R(accR)}</td><td></td><td></td></tr></tbody>`
+    $('ex2Months').innerHTML=mrows.length?`<thead><tr><th>Mês</th><th class="r">Executado</th><th class="r">Dentro do contrato</th><th class="r">Excedente</th>${M?'<th class="r">Valor excedente</th>':''}<th class="r">Excedente acumulado</th>${M?'<th class="r">Valor acumulado</th>':''}</tr></thead><tbody>
+      ${mrows.map(r=>`<tr class="${r.m===selM?'sel':''}"><td><b>${cap1(r.m)}</b></td><td class="r">${kg(r.exec)}</td><td class="r">${kg(r.rec)}</td><td class="r ${r.ex>0.005?'ex':'z'}">${r.ex>0.005?kg(r.ex):'—'}</td>${M?`<td class="r ${r.ex>0.005?'ex':'z'}">${r.ex>0.005?R(r.exR):'—'}</td>`:''}<td class="r">${kg(r.accK)}</td>${M?`<td class="r">${R(r.accR)}</td>`:''}</tr>`).join('')}
+      <tr class="tot"><td>Total</td><td class="r">${kg(mrows.reduce((s,r)=>s+r.exec,0))}</td><td class="r">${kg(mrows.reduce((s,r)=>s+r.rec,0))}</td><td class="r">${kg(accK)}</td>${M?`<td class="r">${R(accR)}</td><td></td><td></td>`:'<td></td>'}</tr></tbody>`
       :'<tbody><tr><td class="ex2-empty">Sem lançamentos para o filtro.</td></tr></tbody>';
     // ----- Lançamentos
     const lr=E.filter(e=>inP(e)&&inM(e)&&e.exc>0.005);
     $('ex2RowsNote').textContent=lr.length?`${lr.length} ${lr.length===1?'lançamento':'lançamentos'} · ${per}`:'';
-    $('ex2Rows').innerHTML=lr.length?`<thead><tr><th>Mês</th><th>Item PPU</th><th>TAG</th><th class="r">Peso lançado</th><th class="r">Saldo do contrato antes</th><th class="r">Excedente</th><th class="r">Valor excedente</th><th>Origem</th></tr></thead><tbody>
-      ${lr.map(e=>`<tr><td><b>${cap1(e.month)}</b></td><td><b>${e.ppu}</b><small>${esc(cap1(desc(e.ppu)))}</small></td><td>${esc(e.tag)||'—'}</td><td class="r">${kg(e.kg)}</td><td class="r">${kg(Math.max(e.cap-e.before,0))}</td><td class="r ex">${kg(e.exc)}</td><td class="r ex">${R(e.exc*unit(e.ppu))}</td><td>${e.src==='online'?'Online'+(e.at?`<small>${fmtAt(e.at)}</small>`:''):'Base histórica'}</td></tr>`).join('')}
-      <tr class="tot"><td colspan="5">Total</td><td class="r">${kg(lr.reduce((s,e)=>s+e.exc,0))}</td><td class="r">${R(lr.reduce((s,e)=>s+e.exc*unit(e.ppu),0))}</td><td></td></tr></tbody>`
+    $('ex2Rows').innerHTML=lr.length?`<thead><tr><th>Mês</th><th>Item PPU</th><th>TAG</th><th class="r">Peso lançado</th><th class="r">Saldo do contrato antes</th><th class="r">Excedente</th>${M?'<th class="r">Valor excedente</th>':''}<th>Origem</th></tr></thead><tbody>
+      ${lr.map(e=>`<tr><td><b>${cap1(e.month)}</b></td><td><b>${e.ppu}</b><small>${esc(cap1(desc(e.ppu)))}</small></td><td>${esc(e.tag)||'—'}</td><td class="r">${kg(e.kg)}</td><td class="r">${kg(Math.max(e.cap-e.before,0))}</td><td class="r ex">${kg(e.exc)}</td>${M?`<td class="r ex">${R(e.exc*unit(e.ppu))}</td>`:''}<td>${e.src==='online'?'Online'+(e.at?`<small>${fmtAt(e.at)}</small>`:''):'Base histórica'}</td></tr>`).join('')}
+      <tr class="tot"><td colspan="5">Total</td><td class="r">${kg(lr.reduce((s,e)=>s+e.exc,0))}</td>${M?`<td class="r">${R(lr.reduce((s,e)=>s+e.exc*unit(e.ppu),0))}</td>`:''}<td></td></tr></tbody>`
       :`<tbody><tr><td class="ex2-empty">Nenhum lançamento gerou excedente em ${esc(per)}${selP?' para o item '+selP:''}.</td></tr></tbody>`;
     const pm=$('ex2PrintMeta');if(pm)pm.textContent=`Item: ${selP||'todos'} · Mês: ${selM?cap1(selM):'todos'} · Emitido em ${new Date().toLocaleString('pt-BR')}`;
   }
   // ----- Excel
   function exportXlsx(){
     const {E,EA,inP,inM,upToM}=data(),ks=keys().filter(k=>!selP||k===selP);
-    const wb=XLSX.utils.book_new(),add=(n,a,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
+    const wb=XLSX.utils.book_new(),add=(n,a,w)=>{if(!vM()){const isR=v=>typeof v==='string'&&/R\$/.test(v);const h=a[0]||[];const drop=h.map((v,i)=>isR(v)?i:-1).filter(i=>i>=0);a=a.filter(r=>!(Array.isArray(r)&&isR(r[0]))).map(r=>Array.isArray(r)?r.filter((_,i)=>!drop.includes(i)):r);w=w.filter((_,i)=>!drop.includes(i))}const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
     const exc=E.filter(e=>inP(e)&&inM(e)),excA=EA.filter(e=>inP(e)&&inM(e));
     add('RESUMO',[['RELATÓRIO DE EXCEDENTES — STEEL STRUCTURE'],['Emitido em',new Date().toLocaleString('pt-BR')],['Item PPU',selP||'Todos'],['Mês',selM?cap1(selM):'Todos'],[],
       ['Indicador','Valor'],['Excedente (kg)',+exc.reduce((s,e)=>s+e.exc,0).toFixed(2)],['Valor excedente (R$)',+exc.reduce((s,e)=>s+e.exc*unit(e.ppu),0).toFixed(2)],
@@ -8594,6 +8596,7 @@ html body main.wrap .v93-read .ok{color:var(--c-green)!important}
   // atualiza quando a nuvem sincroniza ou quando o aditivo muda
   if(typeof loadCloudData==='function'){const base=loadCloudData;window.loadCloudData=async function(){const r=await base.apply(this,arguments);window.renderExcess();return r};try{loadCloudData=window.loadCloudData}catch(e){}}
   setTimeout(window.renderExcess,600);
+  {let was=vM();new MutationObserver(()=>{const now=vM();if(now!==was){was=now;window.renderExcess()}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
 })();
 </script>
 <style id="pp-style">
@@ -10025,6 +10028,17 @@ body:not(.adm-liberado) .forecast-cq-link::before{display:none!important}
     if(RESTRITAS.indexOf(alvo)>=0||t.closest('.weight-cq-link,.forecast-cq-link')){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   if(typeof goCQReport==='function'){var g=goCQReport;window.goCQReport=function(){if(!liberado())return;return g.apply(this,arguments)}}
+  // Valores em dinheiro: fora do ADM ficam ocultos até a senha ser digitada (rede de segurança para qualquer quadro)
+  var RX=/R\$\s*-?\s*[\d.,]+(?:\s*(?:mil|mi|bi)\b)?/gi, ORIG=new WeakMap(), MASK='R$ •••';
+  var fora=function(el){return el&&!el.closest('#adm,script,style,textarea')};
+  var maskText=function(n){var t=n.nodeValue;if(!t||t.indexOf('R$')<0)return;RX.lastIndex=0;if(!RX.test(t))return;ORIG.set(n,t);RX.lastIndex=0;n.nodeValue=t.replace(RX,MASK)};
+  var maskAttr=function(el){var t=el.getAttribute&&el.getAttribute('title');if(t&&t.indexOf('R$')>=0){if(!el.hasAttribute('data-title-adm'))el.setAttribute('data-title-adm',t);el.setAttribute('title',t.replace(RX,MASK))}};
+  var varrer=function(root){if(liberado()||!root)return;if(root.nodeType===3){if(fora(root.parentElement))maskText(root);return}if(root.nodeType!==1||!fora(root))return;maskAttr(root);root.querySelectorAll('[title*="R$"]').forEach(function(e){if(fora(e))maskAttr(e)});var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(fora(n.parentElement))maskText(n)}};
+  var restaurar=function(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(ORIG.has(n)){n.nodeValue=ORIG.get(n);ORIG.delete(n)}}document.querySelectorAll('[data-title-adm]').forEach(function(e){e.setAttribute('title',e.getAttribute('data-title-adm'));e.removeAttribute('data-title-adm')})};
+  var ocupado=false;
+  new MutationObserver(function(ms){if(ocupado||liberado())return;ocupado=true;try{ms.forEach(function(m){if(m.type==='characterData')varrer(m.target);else m.addedNodes.forEach(varrer)})}finally{ocupado=false}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  var era=liberado();new MutationObserver(function(){var ag=liberado();if(ag!==era){era=ag;if(ag)restaurar()}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  varrer(document.body);
 })();
 </script>
 </body>
