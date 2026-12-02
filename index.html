@@ -8516,8 +8516,6 @@ html body main.wrap .v93-read .ok{color:var(--c-green)!important}
       {c:'red',l:selM?`Excedente em ${cap1(selM)}`:'Excedente total',v:kg(excKg),s:selP?`item ${selP}`:'todos os itens PPU'},
       ...(M?[{c:'red',l:selM?`Valor excedente em ${cap1(selM)}`:'Valor excedente',v:R(excR),s:'peso excedente × preço unitário'}]:[]),
       {c:itemsWith?'amb':'ok',l:'Itens com excedente',v:`${itemsWith} de ${ks.length}`,s:itemsWith?ks.filter(k=>exc.some(e=>e.ppu===k&&e.exc>0.005)).join(' · '):'nenhum item acima do contrato'},
-      pend.length?{c:'amb',l:'Se aprovar os aditivos pendentes',v:kg(aKg),s:`excedente restante${M?' · '+R(aR):''} · pendentes: ${pend.join(', ')}`}
-                 :{c:'ok',l:'Aditivos',v:'Sem pendência',s:'o contrato vigente já inclui todos os aditivos'}
     ];
     $('ex2Kpis').innerHTML=kp.map(x=>`<div class="ex2-kpi ${x.c}"><small>${x.l}</small><b title="${esc(x.v)}">${x.v}</b><em>${esc(x.s)}</em></div>`).join('');
     // ----- Por item
