@@ -9997,5 +9997,35 @@ html:not(#v110z),html:not(#v110z) body:not(#v110z){background:#F4F5F7!important;
   }catch(e){}
 })();
 </script>
+<!-- V-ADM-ABAS — Relatórios CQ, Aditivo e Curvas de avanço só aparecem depois da senha na aba ADM — 2026-12-02 -->
+<style id="admAbasRestritas">
+body:not(.adm-liberado) [data-go="cq"],
+body:not(.adm-liberado) [data-go="aditivo"],
+body:not(.adm-liberado) [data-go="curvas"],
+body:not(.adm-liberado) [data-v100-go="curvas"]{display:none!important}
+body:not(.adm-liberado) .weight-cq-link,
+body:not(.adm-liberado) .forecast-cq-link{pointer-events:none;cursor:default;border-bottom-color:transparent!important;color:inherit!important}
+body:not(.adm-liberado) .weight-cq-link::after,
+body:not(.adm-liberado) .forecast-cq-link::before{display:none!important}
+</style>
+<script>
+(function(){
+  var RESTRITAS=['cq','aditivo','curvas'];
+  var liberado=function(){return document.body.classList.contains('adm-liberado')};
+  // Libera as abas quando o conteúdo do ADM é aberto com a senha correta
+  var adm=document.getElementById('admContent');
+  var check=function(){if(adm&&!adm.classList.contains('hidden'))document.body.classList.add('adm-liberado')};
+  if(adm){new MutationObserver(check).observe(adm,{attributes:true,attributeFilter:['class']});check()}
+  // Bloqueia qualquer caminho para essas abas antes da senha (menu, atalhos e links CQ das tabelas)
+  window.addEventListener('click',function(e){
+    if(liberado())return;
+    var t=e.target&&e.target.closest?e.target:null;if(!t)return;
+    var b=t.closest('[data-go],[data-v100-go]');
+    var alvo=b?(b.getAttribute('data-go')||b.getAttribute('data-v100-go')):'';
+    if(RESTRITAS.indexOf(alvo)>=0||t.closest('.weight-cq-link,.forecast-cq-link')){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  if(typeof goCQReport==='function'){var g=goCQReport;window.goCQReport=function(){if(!liberado())return;return g.apply(this,arguments)}}
+})();
+</script>
 </body>
 </html>
